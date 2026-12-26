@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Routine">
+<meta name="theme-color" content="#f5f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141815" media="(prefers-color-scheme: dark)">
+<title>Daily routine</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f5f6f3; --card: #fff; --text: #1c211d; --muted: #586059;
+  --line: #dce0da; --control: #7b857d; --accent: #1f6b45; --on-accent: #fff; --now: #e6f0e9;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141815; --card: #1d221e; --text: #edf0ec; --muted: #a5aea6;
+    --line: #333a34; --control: #7f8a81; --accent: #7cc79c; --on-accent: #102017; --now: #22352a;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+main {
+  max-width: 640px; margin: 0 auto;
+  padding: calc(24px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom));
+}
+h1 { font-size: 28px; line-height: 1.2; margin: 0 0 12px; }
+h2 { font-size: 18px; margin: 32px 0 10px; }
+p { margin: 0; }
+.bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; margin-top: 8px; }
+.bar div { height: 100%; width: 0; background: var(--accent); transition: width .15s; }
+.list { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.list li { display: flex; align-items: center; border-top: 1px solid var(--line); }
+.list li:first-child { border-top: 0; }
+label.row { display: flex; flex: 1; gap: 12px; align-items: flex-start; min-width: 0; min-height: 52px; padding: 13px 14px; cursor: pointer; }
+input[type=checkbox] {
+  appearance: none; -webkit-appearance: none; flex: none; width: 24px; height: 24px; margin: 0;
+  border: 2px solid var(--control); border-radius: 7px; background: transparent; cursor: pointer;
+  display: grid; place-content: center;
+}
+input[type=checkbox]:checked { background: var(--accent); border-color: var(--accent); }
+input[type=checkbox]:checked::after {
+  content: ""; width: 6px; height: 11px; margin-top: -2px; transform: rotate(45deg);
+  border: solid var(--on-accent); border-width: 0 2px 2px 0;
+}
+.time { flex: none; width: 72px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.title { font-weight: 600; }
+.detail { color: var(--muted); font-size: 15px; }
+.now-tag { color: var(--accent); font-weight: 600; font-size: 14px; }
+li.now { background: var(--now); }
+li.done .title { color: var(--muted); font-weight: 400; text-decoration: line-through; }
+.tick { display: grid; place-items: center; width: 52px; height: 52px; flex: none; cursor: pointer; }
+input[type=text] { width: 100%; min-width: 0; height: 48px; font: inherit; color: inherit; background: transparent; border: 0; padding: 0 12px 0 0; }
+input[type=text]::placeholder { color: var(--muted); opacity: 1; }
+form { display: flex; gap: 8px; margin-top: 10px; }
+form input[type=text] { flex: 1; background: var(--card); border: 1px solid var(--control); border-radius: 10px; padding: 0 12px; }
+button { font: inherit; min-height: 48px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--control); background: transparent; color: var(--text); cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+button.remove { border: 0; color: var(--muted); font-size: 15px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.list :focus-visible { outline-offset: -3px; }
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; list-style: none; padding: 0; margin: 0 0 12px; }
+.week li { text-align: center; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 0; font-size: 14px; }
+.week li span { display: block; color: var(--muted); }
+.week li.today { border: 2px solid var(--accent); padding: 7px 0; }
+#warn { margin-top: 12px; padding: 12px; border: 1px solid var(--control); border-radius: 10px; }
+#reset { margin-top: 28px; }
+@media (max-width: 380px) { .time { width: 66px; font-size: 15px; } label.row { gap: 9px; padding-inline: 11px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="date"></h1>
+  <p id="count" aria-live="polite"></p>
+  <div class="bar" aria-hidden="true"><div id="fill"></div></div>
+  <p id="warn" role="alert" hidden>This browser isn't saving your ticks. Turn off private browsing or allow site data.</p>
+
+  <section id="topSection">
+    <h2>Top 3 tasks</h2>
+    <ul class="list" id="top"></ul>
+  </section>
+
+  <section>
+    <h2>Schedule</h2>
+    <ul class="list" id="schedule"></ul>
+  </section>
+
+  <section>
+    <h2>Other tasks today</h2>
+    <ul class="list" id="extra"></ul>
+    <form id="addForm">
+      <input type="text" id="addText" maxlength="200" placeholder="Add a task" aria-label="Add a task" autocomplete="off">
+      <button class="primary">Add</button>
+    </form>
+  </section>
+
+  <section>
+    <h2>This week</h2>
+    <ol class="week" id="week"></ol>
+    <p id="workouts"></p>
+  </section>
+
+  <button type="button" id="reset">Reset today</button>
+</main>
+
+<script>
+"use strict";
+const DAY_START = 8;            // before 8 AM still counts as the previous day
+const PREFIX = "daily-routine:";
+const WORKOUT_DAYS = [1, 3, 5]; // Mon, Wed, Fri
+const WORK_IDS = ["top3", "work1", "work2", "stop"]; // dropped on Sunday
+
+const ACTIVITY = {
+  1: ["Workout: full body A", "Squats, push-ups or bench press, rows, plank. 3 sets of 8–12."],
+  3: ["Workout: full body B", "Romanian deadlifts, overhead press, lat pulldowns, side plank. 3 sets of 8–12."],
+  5: ["Workout: full body C", "Lunges, incline press, rows, farmer's carries. 3 sets of 8–12."]
+};
+const FREE = ["Free time", "People, errands or a hobby"];
+
+// [id, start (24h), title, detail]
+const ITEMS = [
+  ["wake", "13:00", "Wake up and drink water", ""],
+  ["walk1", "13:15", "Walk the dog", "30 min, no phone"],
+  ["meal1", "13:45", "First meal", ""],
+  ["top3", "14:15", "Pick your top 3 tasks", ""],
+  ["work1", "14:30", "Work block 1", "Until 6:30 PM. Hardest task first, 15-min break halfway."],
+  ["nap", "18:30", "Nap", "25 min, set an alarm"],
+  ["activity", "19:15", "", ""],
+  ["dinner", "20:15", "Dinner", ""],
+  ["walk2", "21:00", "Walk the dog", ""],
+  ["work2", "21:45", "Work block 2", "Until 1:30 AM. Lighter work, then write down tomorrow's first task."],
+  ["stop", "01:30", "Stop work", "Even if you're not sleepy"],
+  ["walk3", "01:45", "Quick toilet break for the dog", ""],
+  ["screens", "03:15", "Screens off", ""],
+  ["sleep", "04:00", "Go to sleep", "Asleep by 4:30 AM"]
+];
+
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, "0");
+const keyOf = d => PREFIX + d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+
+function routineDay() {
+  const n = new Date();
+  return new Date(n.getFullYear(), n.getMonth(), n.getDate() - (n.getHours() < DAY_START ? 1 : 0));
+}
+function minutes(hhmm) {
+  const [h, m] = hhmm.split(":").map(Number);
+  return (h < DAY_START ? h + 24 : h) * 60 + m;
+}
+function clock(hhmm) {
+  const [h, m] = hhmm.split(":").map(Number);
+  return (h % 12 || 12) + ":" + pad(m) + (h < 12 ? " AM" : " PM");
+}
+function scheduleFor(d) {
+  const wd = d.getDay();
+  return ITEMS.filter(i => wd !== 0 || !WORK_IDS.includes(i[0]))
+    .map(i => i[0] === "activity" ? [i[0], i[1], ...(ACTIVITY[wd] || FREE)] : i);
+}
+
+const memory = {}; // keeps the page usable if storage is blocked
+function load(d) {
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(keyOf(d))); } catch (e) { /* unreadable: start clean */ }
+  s = s || memory[keyOf(d)] || {};
+  const task = t => ({ id: String(t && t.id || ""), text: String(t && t.text || ""), done: !!(t && t.done) });
+  const top = Array.isArray(s.top) ? s.top : [];
+  return {
+    done: s.done && typeof s.done === "object" ? s.done : {},
+    top: [0, 1, 2].map(i => task(top[i])),
+    extra: Array.isArray(s.extra) ? s.extra.map(task) : []
+  };
+}
+function save(d, s) {
+  memory[keyOf(d)] = s;
+  try { localStorage.setItem(keyOf(d), JSON.stringify(s)); $("warn").hidden = true; }
+  catch (e) { $("warn").hidden = false; }
+}
+function score(d) {
+  const s = load(d), ticks = scheduleFor(d).map(i => !!s.done[i[0]]);
+  if (d.getDay() !== 0) s.top.filter(t => t.text.trim()).forEach(t => ticks.push(t.done));
+  s.extra.forEach(t => ticks.push(t.done));
+  return { done: ticks.filter(Boolean).length, total: ticks.length };
+}
+
+let day = routineDay();
+
+function change(fn) {
+  const s = load(day);
+  fn(s);
+  save(day, s);
+  refresh();
+}
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text) e.textContent = text;
+  return e;
+}
+function checkbox(checked, onChange) {
+  const c = el("input");
+  c.type = "checkbox";
+  c.checked = checked;
+  c.addEventListener("change", () => onChange(c.checked));
+  return c;
+}
+
+function buildSchedule() {
+  const s = load(day);
+  $("schedule").replaceChildren(...scheduleFor(day).map(([id, time, title, detail]) => {
+    const li = el("li"), row = el("label", "row"), body = el("span", "body");
+    li.dataset.id = id;
+    li.dataset.start = minutes(time);
+    const tag = el("div", "now-tag", "Now");
+    tag.hidden = true;
+    body.append(tag, el("div", "title", title));
+    if (detail) body.append(el("div", "detail", detail));
+    row.append(checkbox(!!s.done[id], v => change(x => { x.done[id] = v; })), el("span", "time", clock(time)), body);
+    li.append(row);
+    return li;
+  }));
+}
+function buildTop() {
+  const s = load(day);
+  $("topSection").hidden = day.getDay() === 0;
+  $("top").replaceChildren(...s.top.map((t, i) => {
+    const li = el("li"), hit = el("label", "tick"), text = el("input");
+    const c = checkbox(t.done, v => change(x => { x.top[i].done = v; }));
+    c.setAttribute("aria-label", "Task " + (i + 1) + " done");
+    hit.append(c);
+    text.type = "text";
+    text.maxLength = 200;
+    text.value = t.text;
+    text.placeholder = "Task " + (i + 1);
+    text.setAttribute("aria-label", "Task " + (i + 1));
+    text.addEventListener("input", () => change(x => { x.top[i].text = text.value; }));
+    li.append(hit, text);
+    return li;
+  }));
+}
+function buildExtra() {
+  const s = load(day);
+  $("extra").hidden = !s.extra.length;
+  $("extra").replaceChildren(...s.extra.map(t => {
+    const li = el("li"), row = el("label", "row"), rm = el("button", "remove", "Remove");
+    li.dataset.extra = t.id;
+    row.append(checkbox(t.done, v => change(x => { x.extra.forEach(y => { if (y.id === t.id) y.done = v; }); })), el("span", "body title", t.text));
+    rm.type = "button";
+    rm.setAttribute("aria-label", "Remove " + t.text);
+    rm.addEventListener("click", () => {
+      change(x => { x.extra = x.extra.filter(y => y.id !== t.id); });
+      buildExtra();
+      $("addText").focus();
+    });
+    li.append(row, rm);
+    return li;
+  }));
+}
+
+// Updates highlights and totals without touching inputs, so typing is never interrupted.
+function refresh() {
+  const s = load(day), n = new Date();
+  const mins = (n.getHours() < DAY_START ? n.getHours() + 24 : n.getHours()) * 60 + n.getMinutes();
+  let now = null;
+  for (const li of $("schedule").children) if (Number(li.dataset.start) <= mins) now = li;
+  for (const li of $("schedule").children) {
+    li.classList.toggle("done", !!s.done[li.dataset.id]);
+    li.classList.toggle("now", li === now);
+    li.querySelector(".now-tag").hidden = li !== now;
+  }
+  for (const li of $("extra").children) li.classList.toggle("done", s.extra.some(t => t.id === li.dataset.extra && t.done));
+
+  const today = score(day), text = today.done + " of " + today.total + " done";
+  if ($("count").textContent !== text) $("count").textContent = text;
+  $("fill").style.width = 100 * today.done / today.total + "%";
+
+  const monday = addDays(day, -((day.getDay() + 6) % 7));
+  let workouts = 0;
+  $("week").replaceChildren(...[0, 1, 2, 3, 4, 5, 6].map(i => {
+    const d = addDays(monday, i), p = score(d);
+    if (WORKOUT_DAYS.includes(d.getDay()) && load(d).done.activity) workouts++;
+    const li = el("li", keyOf(d) === keyOf(day) ? "today" : "");
+    li.append(el("span", "", d.toLocaleDateString("en", { weekday: "short" })), d > day ? "–" : Math.round(100 * p.done / p.total) + "%");
+    return li;
+  }));
+  $("workouts").textContent = "Workouts: " + workouts + " of 3";
+}
+function build() {
+  $("date").textContent = day.toLocaleDateString("en", { weekday: "long", day: "numeric", month: "long" });
+  buildTop();
+  buildSchedule();
+  buildExtra();
+  refresh();
+}
+function tick() {
+  const d = routineDay();
+  if (keyOf(d) !== keyOf(day)) { day = d; build(); } else refresh();
+}
+
+$("addForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const text = $("addText").value.trim();
+  if (!text) return;
+  tick();
+  change(s => { s.extra.push({ id: Date.now() + "-" + Math.random().toString(36).slice(2, 7), text, done: false }); });
+  $("addText").value = "";
+  buildExtra();
+  refresh();
+});
+$("reset").addEventListener("click", () => {
+  if (!confirm("Clear today's ticks, top 3 and other tasks?")) return;
+  save(day, { done: {}, top: [], extra: [] });
+  build();
+});
+document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
+window.addEventListener("storage", e => { if (e.key === null || e.key === keyOf(day)) build(); });
+setInterval(tick, 15000);
+build();
+</script>
+</body>
+</html>
